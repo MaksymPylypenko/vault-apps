@@ -60,6 +60,43 @@ function heartShape(hx, hy, s, alpha) {
 }
 function spawnHeart() { hearts.push({ x: 180 + (rnd() - .5) * 70, y: 90, vx: (rnd() - .5) * 20, life: 0, s: 1 + rnd() * .8 }); }
 
+let pupil = 2.6;
+function catEye(ex, ey, k, open) {
+  const w = 15, h = 12 * open;
+  x.save(); x.translate(ex, ey); x.rotate(-k * 0.18);   // outer corners tilt up
+  x.lineCap = 'round';
+  if (open < 0.12) {
+    x.strokeStyle = '#3a2a20'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(-w, 0); x.quadraticCurveTo(0, 3, w, 0); x.stroke();
+    x.restore(); return;
+  }
+  const almond = () => {
+    x.beginPath(); x.moveTo(-w, 0);
+    x.bezierCurveTo(-w * .5, -h * 1.35, w * .5, -h * 1.35, w, 0);
+    x.bezierCurveTo(w * .5, h * 1.25, -w * .5, h * 1.25, -w, 0); x.closePath();
+  };
+  const dx = mx - ex, dy = my - ey, d = Math.hypot(dx, dy) || 1, r = mx < -900 ? 0 : Math.min(4, d / 30);
+  const ix = dx / d * r, iy = dy / d * r * 0.6;
+
+  almond(); x.save(); x.clip();
+  const g = x.createRadialGradient(ix, iy, 1, ix, iy, 13);
+  g.addColorStop(0, '#fff2a8'); g.addColorStop(.35, '#e8c84a'); g.addColorStop(.75, '#a9b23a'); g.addColorStop(1, '#4d5a1c');
+  x.fillStyle = g; x.fillRect(-w - 2, -16, 2 * w + 4, 32);
+  x.strokeStyle = 'rgba(110,80,20,.35)'; x.lineWidth = .8; x.beginPath();
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; x.moveTo(ix + Math.cos(a) * 4, iy + Math.sin(a) * 6); x.lineTo(ix + Math.cos(a) * 12, iy + Math.sin(a) * 12); }
+  x.stroke();
+  ell(ix, iy, pupil, 11, '#120d0a');                                     // slit pupil
+  const lid = x.createLinearGradient(0, -h * 1.1, 0, 2);
+  lid.addColorStop(0, 'rgba(0,0,0,.45)'); lid.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = lid; x.fillRect(-w - 2, -h * 1.4, 2 * w + 4, h * 1.4 + 2);   // shadow under the upper lid
+  ell(ix - 4, iy - 5, 3, 2.2, 'rgba(255,255,255,.95)');
+  ell(ix + 4, iy + 4, 1.2, 1.2, 'rgba(255,255,255,.7)');
+  x.restore();
+
+  almond(); x.strokeStyle = '#3a2a20'; x.lineWidth = 2.2; x.stroke();
+  const ic = -k * w; x.beginPath(); x.moveTo(ic, 0); x.lineTo(ic - k * 3, 3.5); x.stroke();   // inner corner
+  x.restore();
+}
+
 let prev = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - prev) / 1000); prev = t;
@@ -127,21 +164,16 @@ function frame(t) {
   x.stroke();
   fluffy(hx, hy + 20, 26, 16, 5, chestFluff, LIGHT);   // muzzle
 
-  // eyes: big and shiny, follow the cursor; happy arcs while blinking or being petted
-  const blink = !reduce && (s % 4.5) < 0.14;
-  for (const k of [-1, 1]) {
-    const ex = hx + k * 24, ey = hy;
-    if (petting || blink) {
-      x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.arc(ex, ey + 5, 10, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
-    } else {
-      let dx = mx - ex, dy = my - ey; const d = Math.hypot(dx, dy) || 1, r = mx < -900 ? 0 : Math.min(3.5, d / 25);
-      const px = ex + dx / d * r, py = ey + dy / d * r;
-      ell(ex, ey, 15, 16, INK);
-      ell(px - 4.5, py - 5.5, 5.5, 5.5, '#fff');
-      ell(px + 5, py + 5, 2.4, 2.4, '#fff');
-    }
-    ell(ex + k * 12, ey + 20, 10, 6, 'rgba(255,120,150,.35)');   // blush
-  }
+  // eyes: almond-shaped, gold-green iris, slit pupil that widens when something catches its interest.
+  // A smooth blink every few seconds; a content half-closed squint while being petted.
+  const bp = (s % 4.5) / 0.2;
+  let open = !reduce && bp < 1 ? 1 - Math.sin(bp * Math.PI) * 0.92 : 1;
+  if (petting) open = Math.min(open, 0.32);
+  const sinceClick = (performance.now() - meow) / 1000;
+  const targetPupil = sinceClick < 1.2 ? 7 : inside ? 4.2 : 2.6;
+  pupil += (targetPupil - pupil) * Math.min(1, dt * 6);
+  for (const k of [-1, 1]) catEye(hx + k * 24, hy - 1, k, open);
+  for (const k of [-1, 1]) ell(hx + k * 36, hy + 20, 10, 6, 'rgba(255,120,150,.3)');   // blush
 
   // tiny nose and :3 mouth
   x.fillStyle = PINK; x.beginPath(); x.moveTo(hx - 5, hy + 12); x.quadraticCurveTo(hx, hy + 9, hx + 5, hy + 12); x.lineTo(hx, hy + 17); x.fill();
