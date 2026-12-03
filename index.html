@@ -1,13 +1,115 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vault apps</title></head>
-<body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5">
-<h1>Vault apps</h1>
-<p>Personal automations by <a href="https://github.com/MaksymPylypenko">Maksym Pylypenko</a>. Each one connects AI agents in one of his Obsidian vaults to his own Google account. They are not offered to anyone else.</p>
-<h2>Apps</h2>
-<ul>
-  <li><strong>Obsidian News</strong>: daily research briefs. Reads his own Google Sheets and Docs to list upcoming card payments and promotion deadlines; creates or edits them only when he asks.</li>
-</ul>
-<p><a href="privacy.html">Privacy policy</a></p>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meow</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         background: #1d1b26; color: #d8d4e8; font-family: Georgia, serif; text-align: center; }
+  canvas { cursor: none; max-width: 100%; }
+  h1 { font-weight: normal; letter-spacing: .3em; margin: .5rem 0 1.5rem; color: #f4a259; }
+  ol { list-style: none; padding: 0 1rem; max-width: 34rem; margin: 0; }
+  li { font-style: italic; margin: 0 0 1.4rem; line-height: 1.5; opacity: .85; }
+  li::before { content: "~ "; color: #f4a259; }
+  footer { margin: 2rem 0 1rem; font-size: .8rem; opacity: .5; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<canvas id="cat" aria-label="An orange cat watching your cursor"></canvas>
+<h1>nothing to see here</h1>
+<ol>
+  <li>I am glass born of fire, yet I hold no light.<br>Inside me, quiet scribes keep writing through the night.</li>
+  <li>I wake before you do and read the whole wide world,<br>then leave a single page, its corners neatly curled.</li>
+  <li>A vault with no gold, I watch over your cards,<br>yet never learn their numbers: those stay behind the guards.</li>
+  <li>Ask me to start and I'll answer: in one hour.<br>Ask me again, and tomorrow is in my power.</li>
+  <li>Seven days was my memory, then I forgot your name.<br>Publish me, and I'll remember you all the same.</li>
+</ol>
+<footer><a href="privacy.html">privacy</a></footer>
+<script>
+const c = document.getElementById('cat'), x = c.getContext('2d');
+const W = 360, H = 300, dpr = window.devicePixelRatio || 1, TAU = Math.PI * 2;
+c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; x.scale(dpr, dpr);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mx = W / 2, my = H / 2, inside = false, meow = -1e9;
+addEventListener('pointermove', e => {
+  const r = c.getBoundingClientRect();
+  mx = e.clientX - r.left; my = e.clientY - r.top;
+  inside = mx >= 0 && my >= 0 && mx <= W && my <= H;
+});
+c.addEventListener('click', () => meow = performance.now());
+
+const ell = (cx, cy, rx, ry, fill) => { x.fillStyle = fill; x.beginPath(); x.ellipse(cx, cy, rx, Math.max(ry, .1), 0, 0, TAU); x.fill(); };
+const tri = (pts, fill) => { x.fillStyle = fill; x.beginPath(); x.moveTo(...pts[0]); x.lineTo(...pts[1]); x.lineTo(...pts[2]); x.closePath(); x.fill(); };
+
+function frame(t) {
+  const s = reduce ? 0 : t / 1000;
+  x.clearRect(0, 0, W, H);
+
+  ell(180, 262, 85, 12, 'rgba(0,0,0,.25)');
+
+  // tail
+  const a = Math.sin(s * 2.2) * 0.6;
+  x.strokeStyle = '#e08a3c'; x.lineWidth = 16; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(240, 235);
+  x.bezierCurveTo(300, 240, 300 + Math.sin(a) * 30, 185, 282 + Math.sin(a) * 45, 140 + Math.cos(a) * 10);
+  x.stroke();
+
+  // body (breathing)
+  x.save(); x.translate(180, 215); x.scale(1, 1 + Math.sin(s * 2) * 0.015);
+  ell(0, 0, 72, 50, '#f4a259');
+  x.strokeStyle = '#e08a3c'; x.lineWidth = 6;
+  for (const i of [-30, -10, 10, 30]) { x.beginPath(); x.moveTo(i, -48); x.quadraticCurveTo(i + 6, -32, i, -18); x.stroke(); }
+  ell(-30, 45, 16, 9, '#f7c08a'); ell(30, 45, 16, 9, '#f7c08a');
+  x.restore();
+
+  // head
+  const hx = 180, hy = 125 + Math.sin(s * 2) * 1.5;
+  for (const k of [-1, 1]) {
+    tri([[hx + k * 46, hy - 18], [hx + k * 38, hy - 72], [hx + k * 8, hy - 44]], '#f4a259');
+    tri([[hx + k * 38, hy - 26], [hx + k * 35, hy - 60], [hx + k * 16, hy - 42]], '#f2a0a8');
+  }
+  ell(hx, hy, 52, 48, '#f4a259');
+
+  // eyes follow the cursor and blink every few seconds
+  const blink = !reduce && (s % 4) < 0.15 ? 0.1 : 1;
+  for (const k of [-1, 1]) {
+    const ex = hx + k * 20, ey = hy - 6;
+    ell(ex, ey, 12, 14 * blink, '#fff');
+    if (blink > .5) {
+      const dx = mx - ex, dy = my - ey, d = Math.hypot(dx, dy) || 1, r = Math.min(5, d / 20);
+      const px = ex + dx / d * r, py = ey + dy / d * r;
+      ell(px, py, 5, 9, '#222');
+      ell(px + 2, py - 4, 1.8, 1.8, '#fff');
+    }
+  }
+
+  // nose, mouth, whiskers
+  tri([[hx - 6, hy + 12], [hx + 6, hy + 12], [hx, hy + 19]], '#e5737f');
+  x.strokeStyle = '#5a3a22'; x.lineWidth = 2;
+  x.beginPath();
+  x.moveTo(hx, hy + 19); x.quadraticCurveTo(hx - 4, hy + 27, hx - 11, hy + 24);
+  x.moveTo(hx, hy + 19); x.quadraticCurveTo(hx + 4, hy + 27, hx + 11, hy + 24);
+  x.stroke();
+  x.lineWidth = 1.2;
+  for (const k of [-1, 1]) for (const j of [-1, 0, 1]) {
+    x.beginPath(); x.moveTo(hx + k * 18, hy + 18 + j * 4); x.lineTo(hx + k * 58, hy + 14 + j * 9); x.stroke();
+  }
+
+  // the laser dot it can't stop staring at
+  if (inside) { x.fillStyle = 'rgba(255,40,40,.9)'; x.beginPath(); x.arc(mx, my, 4, 0, TAU); x.fill(); }
+
+  // click: mrrp?
+  if (performance.now() - meow < 1500) {
+    x.fillStyle = '#fff'; x.strokeStyle = '#333'; x.lineWidth = 1.5;
+    x.beginPath(); x.roundRect ? x.roundRect(hx + 40, hy - 100, 80, 34, 10) : x.rect(hx + 40, hy - 100, 80, 34); x.fill(); x.stroke();
+    x.fillStyle = '#333'; x.font = 'italic 16px Georgia, serif'; x.fillText('mrrp?', hx + 58, hy - 78);
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
